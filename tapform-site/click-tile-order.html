@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configure your Click Tile — TapForm</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --ink:#14161A;
+    --paper:#EDEEEA;
+    --paper-2:#E3E4DD;
+    --signal:#3554FF;
+    --signal-dark:#28409E;
+    --filament:#FF6A3D;
+    --layer:#C9C8BE;
+    --muted:#6B6D66;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:'Inter', sans-serif; line-height:1.5; -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{ font-family:'Space Grotesk', sans-serif; font-weight:600; letter-spacing:-0.01em; }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+  a{color:inherit; text-decoration:none;}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 32px;}
+
+  nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(237,238,234,0.9); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--layer);
+  }
+  nav .wrap{ display:flex; align-items:center; justify-content:space-between; padding:18px 32px; }
+  .logo{font-size:20px; font-weight:700; letter-spacing:-0.02em;}
+  .logo span{color:var(--signal);}
+  .nav-links{ display:flex; gap:32px; font-size:14px; font-weight:500; align-items:center; }
+  .nav-links a{ opacity:0.75; transition:opacity .15s; }
+  .nav-links a:hover{ opacity:1; }
+  .nav-dropdown{ position:relative; }
+  .nav-dropdown-toggle{
+    background:none; border:none; font:inherit; font-size:14px; font-weight:500;
+    color:inherit; cursor:pointer; opacity:0.75; padding:0; transition:opacity .15s;
+  }
+  .nav-dropdown-toggle:hover{ opacity:1; }
+  .nav-dropdown-menu{
+    position:absolute; top:calc(100% + 14px); left:50%; transform:translateX(-50%);
+    background:#fff; border:1px solid var(--layer); min-width:180px;
+    box-shadow:0 12px 28px rgba(20,22,26,0.12);
+    opacity:0; visibility:hidden; transform:translateX(-50%) translateY(4px);
+    transition:opacity .15s, transform .15s, visibility .15s;
+    z-index:60;
+  }
+  .nav-dropdown:hover .nav-dropdown-menu,
+  .nav-dropdown:focus-within .nav-dropdown-menu{
+    opacity:1; visibility:visible; transform:translateX(-50%) translateY(0);
+  }
+  .nav-dropdown-menu a{
+    display:block; padding:12px 16px; font-size:13.5px; font-weight:500;
+    border-bottom:1px solid var(--layer); opacity:1;
+  }
+  .nav-dropdown-menu a:last-child{ border-bottom:none; }
+  .nav-dropdown-menu a:hover{ background:var(--paper-2); }
+  .cart-link{ display:flex; align-items:center; gap:6px; font-size:14px; font-weight:600; opacity:1; }
+  .cart-count{
+    background:var(--signal); color:#fff; font-size:11px; font-weight:700;
+    border-radius:50%; width:18px; height:18px; display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .back-link{ font-size:13.5px; font-weight:500; opacity:0.75; display:flex; align-items:center; gap:6px; }
+  .back-link:hover{ opacity:1; }
+
+  .breadcrumb{ font-size:12.5px; color:var(--muted); padding:24px 0 0; }
+  .breadcrumb a:hover{ text-decoration:underline; }
+
+  .order-header{ padding:16px 0 8px; }
+  .order-header .eyebrow{ font-size:12px; letter-spacing:0.06em; color:var(--muted); padding-bottom:8px; display:block; }
+  .order-header h1{ font-size:34px; }
+  .order-header p{ font-size:15px; color:#4B4D46; max-width:560px; margin-top:8px; }
+
+  .order-layout{
+    display:grid; grid-template-columns:0.95fr 1.05fr; gap:56px;
+    padding:40px 0 100px; align-items:start;
+  }
+
+  /* left: preview */
+  .preview-col{ position:sticky; top:96px; }
+  .preview-stage{
+    background:var(--ink); border:1px solid #2A2E36;
+    display:flex; align-items:center; justify-content:center;
+    padding:64px 20px; position:relative;
+  }
+  .click-tile-preview{
+    width:190px; height:190px; border:none; cursor:pointer; border-radius:16px;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 10px 0 0 rgba(0,0,0,0.3), 0 16px 26px rgba(0,0,0,0.25);
+    transition:transform .06s ease, box-shadow .06s ease;
+  }
+  .click-tile-preview svg{ width:80px; height:80px; }
+  .click-tile-preview img{ width:80px; height:80px; object-fit:contain; }
+  .click-tile-preview.pressed{
+    transform:translateY(8px);
+    box-shadow:0 2px 0 0 rgba(0,0,0,0.3), 0 4px 10px rgba(0,0,0,0.2);
+  }
+  .press-hint{
+    position:absolute; bottom:16px; left:0; right:0; text-align:center;
+    font-size:11px; letter-spacing:0.05em; color:#9CA0A8;
+  }
+  .click-counter-row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:14px 18px; border-top:1px solid var(--layer); background:#fff;
+    font-size:12px; color:var(--muted);
+  }
+  .keychain-note{ color:var(--signal); }
+
+  .presets-row{ margin-top:20px; }
+  .presets-label{ font-size:11px; letter-spacing:0.05em; color:var(--muted); margin-bottom:10px; }
+  .presets{ display:flex; gap:10px; flex-wrap:wrap; }
+  .preset-swatch{
+    width:46px; height:46px; border-radius:10px; cursor:pointer; border:2px solid transparent;
+    display:flex; align-items:center; justify-content:center;
+    transition:border-color .15s, transform .1s;
+  }
+  .preset-swatch:hover{ transform:translateY(-2px); }
+  .preset-swatch.active{ border-color:var(--ink); }
+  .preset-swatch svg{ width:20px; height:20px; }
+
+  .real-print-row{ margin-top:28px; }
+  .real-print-photo{
+    border:1px solid var(--layer); background:#fff; padding:8px;
+    max-width:260px;
+  }
+  .real-print-photo img{
+    width:100%; display:block; border-radius:4px;
+  }
+  .real-print-caption{
+    font-size:12.5px; color:var(--muted); margin-top:10px; max-width:260px;
+  }
+
+  /* right: controls */
+  .control-block{ margin-bottom:28px; }
+  .control-label{ font-size:11px; letter-spacing:0.05em; color:var(--muted); margin-bottom:10px; }
+  .swatches{ display:flex; gap:10px; align-items:center; }
+  .swatch{ width:28px; height:28px; border-radius:50%; cursor:pointer; border:2px solid transparent; transition:border-color .15s, transform .1s; }
+  .swatch:hover{ transform:scale(1.08); }
+  .swatch.active{ border-color:var(--ink); }
+
+  .icon-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; max-width:300px; }
+  .icon-option{
+    width:58px; height:58px; border:1px solid var(--layer); background:#fff;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    transition:border-color .15s, background .15s;
+  }
+  .icon-option svg{ width:24px; height:24px; color:var(--ink); }
+  .icon-option:hover{ border-color:var(--ink); }
+  .icon-option.active{ border-color:var(--signal); background:#EDF0FF; }
+  .icon-option.custom-option{ font-size:10px; text-align:center; color:var(--muted); font-family:'IBM Plex Mono', monospace; line-height:1.2; }
+
+  .text-input{
+    width:100%; max-width:360px; padding:13px 14px; font-size:14px;
+    border:1px solid var(--layer); background:#fff; font-family:'Inter', sans-serif;
+  }
+  .text-input:focus{ outline:none; border-color:var(--signal); }
+
+  .qty-row{ display:flex; align-items:center; gap:14px; }
+  .qty-btn{
+    width:34px; height:34px; border:1px solid var(--ink); background:#fff; cursor:pointer;
+    font-size:16px; font-family:'IBM Plex Mono', monospace;
+  }
+  .qty-btn:hover{ background:var(--ink); color:#fff; }
+  .qty-value{ font-family:'IBM Plex Mono', monospace; font-size:15px; min-width:24px; text-align:center; }
+
+  .toggle-row{ display:flex; align-items:center; gap:10px; font-size:14.5px; cursor:pointer; }
+  .toggle-row input[type="checkbox"]{ width:18px; height:18px; accent-color:var(--signal); cursor:pointer; }
+
+  .price-block{
+    border-top:1px solid var(--ink); padding-top:18px; margin-top:6px; margin-bottom:22px;
+  }
+  .price-line{ display:flex; justify-content:space-between; font-size:14px; color:#4B4D46; padding:3px 0; }
+  .price-total{ display:flex; justify-content:space-between; font-size:20px; margin-top:8px; font-family:'Space Grotesk', sans-serif; font-weight:600; }
+
+  .btn-primary{
+    background:var(--signal); color:#fff; padding:15px 24px; width:100%; max-width:360px;
+    font-size:14.5px; font-weight:600; border:1px solid var(--signal); cursor:pointer;
+    transition:background .15s;
+  }
+  .btn-primary:hover{ background:var(--signal-dark); }
+
+  .spec-block{
+    margin-top:44px; border-top:1px solid var(--layer); padding-top:24px;
+    display:grid; grid-template-columns:repeat(4,1fr); gap:20px;
+  }
+  .spec-item .spec-label{ font-size:10.5px; color:var(--muted); letter-spacing:0.05em; margin-bottom:4px; }
+  .spec-item .spec-value{ font-size:13.5px; }
+
+  .faq-block{ margin-top:48px; border-top:1px solid var(--layer); padding-top:24px; }
+  .faq-block h3{ font-size:18px; margin-bottom:16px; }
+  .faq-item{ margin-bottom:16px; }
+  .faq-item .q{ font-size:14.5px; font-weight:600; margin-bottom:4px; }
+  .faq-item .a{ font-size:14px; color:#4B4D46; }
+
+  footer{ border-top:1px solid var(--layer); padding:40px 0; }
+  .footer-row{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-size:12.5px; color:var(--muted); }
+
+  @media (max-width: 880px){
+    .order-layout{ grid-template-columns:1fr; gap:36px; }
+    .preview-col{ position:static; }
+    .spec-block{ grid-template-columns:1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a href="index.html" class="logo">Tap<span>Form</span></a>
+    <div class="nav-links">
+      <div class="nav-dropdown">
+        <button class="nav-dropdown-toggle">Products ▾</button>
+        <div class="nav-dropdown-menu">
+          <a href="index.html#products">All products</a>
+          <a href="stand-order.html">Logo Stand</a>
+          <a href="click-tile-order.html">Click Tile</a>
+        </div>
+      </div>
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#contact">Contact</a>
+      <a href="cart.html" class="cart-link"><span>Cart</span><span id="cart-count" class="cart-count">0</span></a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="breadcrumb"><a href="index.html">Products</a> / Click Tile</div>
+
+  <div class="order-header">
+    <span class="eyebrow mono">TAG: CLICKY · KEYCHAIN NFC TILE</span>
+    <h1>Configure your Click Tile</h1>
+    <p>Pick a colour, an icon, and the link it opens. The switch underneath is a real clicky mechanism printed into the tile — press the preview to feel how it's set up.</p>
+  </div>
+
+  <div class="order-layout">
+    <div class="preview-col">
+      <div class="preview-stage">
+        <button id="click-tile-btn" class="click-tile-preview" style="background:#2B2E2C;" aria-label="Press to try the clicky switch">
+          <span id="click-tile-icon" style="color:#F1EFE7; display:flex;"></span>
+        </button>
+        <div class="press-hint mono">PRESS TO TRY THE SWITCH</div>
+      </div>
+      <div class="click-counter-row mono">
+        <span id="click-counter">0 clicks</span>
+        <span id="keychain-note" class="keychain-note" style="display:none;">+ keychain base attached</span>
+      </div>
+
+      <div class="presets-row">
+        <div class="presets-label mono">QUICK STYLES</div>
+        <div class="presets" id="presets">
+          <div class="preset-swatch active" data-tile="#2B2E2C" data-icon-color="#F1EFE7" data-icon="globe" style="background:#2B2E2C;" title="Graphite / Globe"><svg viewBox="0 0 24 24" fill="none" stroke="#F1EFE7" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><line x1="3" y1="12" x2="21" y2="12"/></svg></div>
+          <div class="preset-swatch" data-tile="#5B6B4E" data-icon-color="#F1EFE7" data-icon="heart" style="background:#5B6B4E;" title="Olive / Heart"><svg viewBox="0 0 24 24" fill="#F1EFE7"><path d="M12 20.5s-7.5-4.6-9.6-9C.9 8 2.6 4.5 6.2 4.1c2-.2 3.7.8 4.8 2.4 1.1-1.6 2.8-2.6 4.8-2.4 3.6.4 5.3 3.9 3.8 7.4-2.1 4.4-9.6 9-9.6 9z"/></svg></div>
+          <div class="preset-swatch" data-tile="#3554FF" data-icon-color="#F1EFE7" data-icon="star" style="background:#3554FF;" title="Signal Blue / Star"><svg viewBox="0 0 24 24" fill="#F1EFE7"><path d="M12 2.5l2.9 6 6.6.7-4.9 4.5 1.3 6.5L12 16.9 6.1 20.2l1.3-6.5-4.9-4.5 6.6-.7z"/></svg></div>
+          <div class="preset-swatch" data-tile="#F1EFE7" data-icon-color="#2B2E2C" data-icon="pin" style="background:#F1EFE7; border:1px solid #ccc;" title="Paper / Pin"><svg viewBox="0 0 24 24" fill="none" stroke="#2B2E2C" stroke-width="1.6"><path d="M12 21s7-6.2 7-11.5A7 7 0 105 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/></svg></div>
+        </div>
+      </div>
+
+      <div class="real-print-row">
+        <div class="presets-label mono">THE REAL PRINT</div>
+        <div class="real-print-photo">
+          <img src="assets/click-tile-01.png" alt="TapForm Click Tile keychain, olive green with white globe icon, printed and assembled">
+        </div>
+        <p class="real-print-caption">Olive tile, globe icon, magnetic keychain — an actual finished print, not a render.</p>
+      </div>
+    </div>
+
+    <div class="controls-col">
+      <div class="control-block">
+        <div class="control-label mono">TILE COLOUR</div>
+        <div class="swatches" id="tile-color-swatches">
+          <div class="swatch active" data-color="#2B2E2C" style="background:#2B2E2C" title="Graphite"></div>
+          <div class="swatch" data-color="#F1EFE7" style="background:#F1EFE7; border:1px solid #ccc;" title="Paper"></div>
+          <div class="swatch" data-color="#5B6B4E" style="background:#5B6B4E" title="Olive"></div>
+          <div class="swatch" data-color="#3554FF" style="background:#3554FF" title="Signal Blue"></div>
+          <div class="swatch" data-color="#FF6A3D" style="background:#FF6A3D" title="Filament Orange"></div>
+        </div>
+      </div>
+
+      <div class="control-block">
+        <div class="control-label mono">ICON COLOUR</div>
+        <div class="swatches" id="icon-color-swatches">
+          <div class="swatch active" data-color="#F1EFE7" style="background:#F1EFE7; border:1px solid #ccc;" title="Paper"></div>
+          <div class="swatch" data-color="#2B2E2C" style="background:#2B2E2C" title="Graphite"></div>
+          <div class="swatch" data-color="#3554FF" style="background:#3554FF" title="Signal Blue"></div>
+          <div class="swatch" data-color="#FF6A3D" style="background:#FF6A3D" title="Filament Orange"></div>
+        </div>
+      </div>
+
+      <div class="control-block">
+        <div class="control-label mono">ICON</div>
+        <div class="icon-grid" id="icon-grid">
+          <div class="icon-option active" data-icon="globe" title="Website"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><line x1="3" y1="12" x2="21" y2="12"/></svg></div>
+          <div class="icon-option" data-icon="heart" title="Heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-9.6-9C.9 8 2.6 4.5 6.2 4.1c2-.2 3.7.8 4.8 2.4 1.1-1.6 2.8-2.6 4.8-2.4 3.6.4 5.3 3.9 3.8 7.4-2.1 4.4-9.6 9-9.6 9z"/></svg></div>
+          <div class="icon-option" data-icon="mail" title="Mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3.5 6.2 12 13l8.5-6.8"/></svg></div>
+          <div class="icon-option" data-icon="chat" title="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5.5h16v10.5H9.5L5 20V16H4z"/></svg></div>
+          <div class="icon-option" data-icon="star" title="Star"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.7-4.9 4.5 1.3 6.5L12 16.9 6.1 20.2l1.3-6.5-4.9-4.5 6.6-.7z"/></svg></div>
+          <div class="icon-option" data-icon="bag" title="Bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg></div>
+          <div class="icon-option" data-icon="pin" title="Location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s7-6.2 7-11.5A7 7 0 105 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/></svg></div>
+          <div class="icon-option custom-option" id="custom-icon-btn" title="Upload your own icon">UPLOAD<br>ICON</div>
+        </div>
+        <input type="file" id="icon-upload-input" accept="image/*" style="display:none;">
+      </div>
+
+      <div class="control-block">
+        <div class="control-label mono">LINK IT OPENS</div>
+        <input type="text" id="tile-link-input" class="text-input" placeholder="https://your-link-or-page.com">
+      </div>
+
+      <div class="control-block toggle-block">
+        <label class="toggle-row">
+          <input type="checkbox" id="keychain-toggle">
+          <span>Add magnetic keychain base <span class="mono">+SGD 8</span></span>
+        </label>
+      </div>
+
+      <div class="control-block">
+        <div class="control-label mono">QUANTITY</div>
+        <div class="qty-row">
+          <button class="qty-btn" id="qty-minus">–</button>
+          <span class="qty-value mono" id="qty-value">1</span>
+          <button class="qty-btn" id="qty-plus">+</button>
+        </div>
+      </div>
+
+      <div class="price-block">
+        <div class="price-line"><span>Click Tile <span id="qty-echo">× 1</span></span><span id="line-base">SGD 18</span></div>
+        <div class="price-line" id="line-keychain-row" style="display:none;"><span>Magnetic keychain base</span><span id="line-keychain">SGD 8</span></div>
+        <div class="price-total"><span>Total</span><span id="price-total">SGD 18</span></div>
+      </div>
+
+      <button class="btn-primary" id="add-to-order-btn">Add to order</button>
+
+      <div class="spec-block">
+        <div class="spec-item">
+          <div class="spec-label mono">MATERIAL</div>
+          <div class="spec-value">PLA+, matte finish</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label mono">SIZE</div>
+          <div class="spec-value">38 × 38 × 9mm</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label mono">CHIP</div>
+          <div class="spec-value">NTAG213, pre-programmed</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label mono">LEAD TIME</div>
+          <div class="spec-value">2–3 working days</div>
+        </div>
+      </div>
+
+      <div class="faq-block">
+        <h3>Good to know</h3>
+        <div class="faq-item">
+          <div class="q">Does the click do anything, or is it just for fun?</div>
+          <div class="a">It's a tactile switch built into the print — satisfying to press, separate from the NFC tap. The tap-to-link function works the same whether or not you press it.</div>
+        </div>
+        <div class="faq-item">
+          <div class="q">Can I change the link later?</div>
+          <div class="a">Yes — message us with your tile order number and we'll reprogram the chip remotely; the physical tile stays the same.</div>
+        </div>
+        <div class="faq-item">
+          <div class="q">What if my icon doesn't fit the shape well?</div>
+          <div class="a">We'll re-crop or vectorise it before printing if needed, and send a proof for approval first.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap footer-row">
+    <span>© 2026 TapForm. All prints made to order.</span>
+    <span class="mono">MATERIAL: PLA+ · CHIP: NTAG213</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const tileBtn = document.getElementById('click-tile-btn');
+  const iconSlot = document.getElementById('click-tile-icon');
+  const counterEl = document.getElementById('click-counter');
+  const keychainNote = document.getElementById('keychain-note');
+  const keychainToggle = document.getElementById('keychain-toggle');
+  const iconGrid = document.getElementById('icon-grid');
+  const customIconBtn = document.getElementById('custom-icon-btn');
+  const iconUploadInput = document.getElementById('icon-upload-input');
+  const tileSwatchWrap = document.getElementById('tile-color-swatches');
+  const iconSwatchWrap = document.getElementById('icon-color-swatches');
+  const presetsWrap = document.getElementById('presets');
+  const qtyMinus = document.getElementById('qty-minus');
+  const qtyPlus = document.getElementById('qty-plus');
+  const qtyValue = document.getElementById('qty-value');
+  const qtyEcho = document.getElementById('qty-echo');
+  const lineBase = document.getElementById('line-base');
+  const lineKeychainRow = document.getElementById('line-keychain-row');
+  const lineKeychain = document.getElementById('line-keychain');
+  const priceTotal = document.getElementById('price-total');
+
+  const BASE_PRICE = 18;
+  const KEYCHAIN_PRICE = 8;
+  let clicks = 0;
+  let qty = 1;
+  let customIconUrl = null;
+  let selectedIcon = 'globe';
+
+  const icons = {
+    globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><line x1="3" y1="12" x2="21" y2="12"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-9.6-9C.9 8 2.6 4.5 6.2 4.1c2-.2 3.7.8 4.8 2.4 1.1-1.6 2.8-2.6 4.8-2.4 3.6.4 5.3 3.9 3.8 7.4-2.1 4.4-9.6 9-9.6 9z"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3.5 6.2 12 13l8.5-6.8"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5.5h16v10.5H9.5L5 20V16H4z"/></svg>',
+    star: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.7-4.9 4.5 1.3 6.5L12 16.9 6.1 20.2l1.3-6.5-4.9-4.5 6.6-.7z"/></svg>',
+    bag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s7-6.2 7-11.5A7 7 0 105 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/></svg>'
+  };
+
+  function renderIcon(){
+    if (selectedIcon === 'custom' && customIconUrl){
+      iconSlot.innerHTML = '<img src="' + customIconUrl + '" alt="Custom icon">';
+    } else {
+      iconSlot.innerHTML = icons[selectedIcon] || icons.globe;
+    }
+  }
+
+  function updatePrice(){
+    const keychainOn = keychainToggle.checked;
+    const total = (BASE_PRICE * qty) + (keychainOn ? KEYCHAIN_PRICE : 0);
+    lineBase.textContent = 'SGD ' + (BASE_PRICE * qty);
+    qtyEcho.textContent = '× ' + qty;
+    lineKeychainRow.style.display = keychainOn ? 'flex' : 'none';
+    lineKeychain.textContent = 'SGD ' + KEYCHAIN_PRICE;
+    priceTotal.textContent = 'SGD ' + total;
+    keychainNote.style.display = keychainOn ? 'inline' : 'none';
+  }
+
+  tileBtn.addEventListener('mousedown', () => tileBtn.classList.add('pressed'));
+  tileBtn.addEventListener('touchstart', () => tileBtn.classList.add('pressed'));
+  ['mouseup','mouseleave','touchend'].forEach(evt => {
+    tileBtn.addEventListener(evt, () => tileBtn.classList.remove('pressed'));
+  });
+  tileBtn.addEventListener('click', () => {
+    clicks += 1;
+    counterEl.textContent = clicks + (clicks === 1 ? ' click' : ' clicks');
+  });
+
+  function setActiveSwatch(wrap, el){
+    wrap.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  tileSwatchWrap.querySelectorAll('.swatch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      setActiveSwatch(tileSwatchWrap, sw);
+      tileBtn.style.background = sw.dataset.color;
+    });
+  });
+
+  iconSwatchWrap.querySelectorAll('.swatch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      setActiveSwatch(iconSwatchWrap, sw);
+      iconSlot.style.color = sw.dataset.color;
+    });
+  });
+
+  iconGrid.querySelectorAll('.icon-option').forEach(opt => {
+    if (opt.id === 'custom-icon-btn') return;
+    opt.addEventListener('click', () => {
+      iconGrid.querySelectorAll('.icon-option').forEach(o => o.classList.remove('active'));
+      opt.classList.add('active');
+      selectedIcon = opt.dataset.icon;
+      renderIcon();
+    });
+  });
+
+  customIconBtn.addEventListener('click', () => iconUploadInput.click());
+  iconUploadInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      customIconUrl = ev.target.result;
+      selectedIcon = 'custom';
+      iconGrid.querySelectorAll('.icon-option').forEach(o => o.classList.remove('active'));
+      customIconBtn.classList.add('active');
+      renderIcon();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  presetsWrap.querySelectorAll('.preset-swatch').forEach(p => {
+    p.addEventListener('click', () => {
+      presetsWrap.querySelectorAll('.preset-swatch').forEach(s => s.classList.remove('active'));
+      p.classList.add('active');
+
+      tileBtn.style.background = p.dataset.tile;
+      iconSlot.style.color = p.dataset.iconColor;
+      selectedIcon = p.dataset.icon;
+      renderIcon();
+
+      tileSwatchWrap.querySelectorAll('.swatch').forEach(s => {
+        s.classList.toggle('active', s.dataset.color.toLowerCase() === p.dataset.tile.toLowerCase());
+      });
+      iconSwatchWrap.querySelectorAll('.swatch').forEach(s => {
+        s.classList.toggle('active', s.dataset.color.toLowerCase() === p.dataset.iconColor.toLowerCase());
+      });
+      iconGrid.querySelectorAll('.icon-option').forEach(o => {
+        o.classList.toggle('active', o.dataset.icon === p.dataset.icon);
+      });
+    });
+  });
+
+  qtyMinus.addEventListener('click', () => {
+    qty = Math.max(1, qty - 1);
+    qtyValue.textContent = qty;
+    updatePrice();
+  });
+  qtyPlus.addEventListener('click', () => {
+    qty = Math.min(50, qty + 1);
+    qtyValue.textContent = qty;
+    updatePrice();
+  });
+
+  keychainToggle.addEventListener('change', updatePrice);
+
+  document.getElementById('add-to-order-btn').addEventListener('click', () => {
+    const iconLabel = selectedIcon === 'custom' ? 'custom icon' : selectedIcon;
+    const keychainOn = keychainToggle.checked;
+    const unitPrice = BASE_PRICE + (keychainOn ? KEYCHAIN_PRICE : 0);
+    TapCart.addItem({
+      name: 'Click Tile',
+      variant: 'Tile: ' + tileSwatchWrap.querySelector('.swatch.active').title + ' · Icon: ' + iconLabel + (keychainOn ? ' · + keychain' : ''),
+      price: unitPrice,
+      qty: qty
+    });
+    tapToast('Added ' + qty + ' × Click Tile to your cart');
+  });
+
+  renderIcon();
+  updatePrice();
+})();
+</script>
+
+<script src="cart.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TapForm — Custom 3D-Printed NFC Stands</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --ink:#14161A;
+    --paper:#EDEEEA;
+    --paper-2:#E3E4DD;
+    --signal:#3554FF;
+    --signal-dark:#28409E;
+    --filament:#FF6A3D;
+    --layer:#C9C8BE;
+    --panel-dark:#14161A;
+    --panel-dark-2:#1D2026;
+    --muted:#6B6D66;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{ font-family:'Space Grotesk', sans-serif; font-weight:600; letter-spacing:-0.01em; }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+
+  a{color:inherit; text-decoration:none;}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 32px;}
+  section{padding:96px 0;}
+
+  /* ---------- NAV ---------- */
+  nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(237,238,234,0.88);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--layer);
+  }
+  nav .wrap{
+    display:flex; align-items:center; justify-content:space-between;
+    padding-top:18px; padding-bottom:18px;
+  }
+  .logo{font-size:20px; font-weight:700; letter-spacing:-0.02em;}
+  .logo span{color:var(--signal);}
+  .nav-links{display:flex; gap:36px; font-size:14px; font-weight:500;}
+  .nav-links a{opacity:0.75; transition:opacity .15s;}
+  .nav-links a:hover{opacity:1;}
+  .nav-cta{
+    background:var(--ink); color:var(--paper);
+    padding:10px 20px; font-size:14px; font-weight:500;
+    border:1px solid var(--ink);
+    transition:background .15s, color .15s;
+  }
+  .nav-cta:hover{background:transparent; color:var(--ink);}
+
+  .nav-dropdown{ position:relative; }
+  .nav-dropdown-toggle{
+    background:none; border:none; font:inherit; font-size:14px; font-weight:500;
+    color:inherit; cursor:pointer; opacity:0.75; padding:0; transition:opacity .15s;
+  }
+  .nav-dropdown-toggle:hover{ opacity:1; }
+  .nav-dropdown-menu{
+    position:absolute; top:calc(100% + 14px); left:50%; transform:translateX(-50%);
+    background:#fff; border:1px solid var(--layer); min-width:180px;
+    box-shadow:0 12px 28px rgba(20,22,26,0.12);
+    opacity:0; visibility:hidden; transform:translateX(-50%) translateY(4px);
+    transition:opacity .15s, transform .15s, visibility .15s;
+    z-index:60;
+  }
+  .nav-dropdown:hover .nav-dropdown-menu,
+  .nav-dropdown:focus-within .nav-dropdown-menu{
+    opacity:1; visibility:visible; transform:translateX(-50%) translateY(0);
+  }
+  .nav-dropdown-menu a{
+    display:block; padding:12px 16px; font-size:13.5px; font-weight:500;
+    border-bottom:1px solid var(--layer);
+  }
+  .nav-dropdown-menu a:last-child{ border-bottom:none; }
+  .nav-dropdown-menu a:hover{ background:var(--paper-2); }
+
+  .cart-link{
+    display:flex; align-items:center; gap:6px; font-size:14px; font-weight:600;
+  }
+  .cart-count{
+    background:var(--signal); color:#fff; font-size:11px; font-weight:700;
+    border-radius:50%; width:18px; height:18px; display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    padding-top:64px; padding-bottom:64px;
+    display:grid; grid-template-columns:1fr 1fr; gap:56px; align-items:center;
+  }
+  .eyebrow{
+    display:inline-block;
+    font-size:12px; letter-spacing:0.06em;
+    color:var(--muted);
+    padding-bottom:18px;
+  }
+  .eyebrow .dot{color:var(--signal); margin:0 8px;}
+  .hero h1{
+    font-size:52px; line-height:1.04; letter-spacing:-0.02em;
+    margin-bottom:20px;
+  }
+  .hero h1 em{ font-style:normal; color:var(--signal); }
+  .hero p.lede{
+    font-size:17px; color:#3A3C36; max-width:460px; margin-bottom:32px;
+  }
+  .hero-ctas{display:flex; gap:14px; flex-wrap:wrap;}
+  .btn-primary{
+    background:var(--signal); color:#fff; padding:14px 24px;
+    font-size:14.5px; font-weight:600; border:1px solid var(--signal);
+    cursor:pointer; transition:background .15s, transform .1s;
+  }
+  .btn-primary:hover{background:var(--signal-dark);}
+  .btn-primary:active{transform:scale(0.98);}
+  .btn-secondary{
+    background:transparent; color:var(--ink); padding:14px 24px;
+    font-size:14.5px; font-weight:600; border:1px solid var(--ink);
+    cursor:pointer; transition:background .15s, color .15s;
+  }
+  .btn-secondary:hover{background:var(--ink); color:var(--paper);}
+
+  /* ---------- 3D CONFIGURATOR ---------- */
+  .configurator{
+    background:linear-gradient(180deg, var(--panel-dark) 0%, var(--panel-dark-2) 100%);
+    border:1px solid #2A2E36;
+    position:relative;
+    overflow:hidden;
+  }
+  #stand-canvas{
+    width:100%; height:360px; cursor:grab; touch-action:none;
+  }
+  #stand-canvas.dragging{cursor:grabbing;}
+  .config-spec{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px 18px; border-top:1px solid #2A2E36;
+    font-size:11px; color:#9CA0A8; letter-spacing:0.03em;
+  }
+  .config-controls{
+    padding:18px; border-top:1px solid #2A2E36;
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;
+  }
+  .swatches{display:flex; gap:10px; align-items:center;}
+  .swatch{
+    width:26px; height:26px; border-radius:50%; cursor:pointer;
+    border:2px solid transparent; transition:border-color .15s, transform .1s;
+  }
+  .swatch:hover{transform:scale(1.08);}
+  .swatch.active{border-color:#fff;}
+  .upload-btn{
+    background:var(--filament); color:#fff; border:none;
+    padding:11px 18px; font-size:13.5px; font-weight:600;
+    font-family:'Inter', sans-serif; cursor:pointer;
+    transition:background .15s;
+  }
+  .upload-btn:hover{background:#E85A2C;}
+  #logo-upload-input{display:none;}
+  #icon-upload-input{display:none;}
+
+  /* ---------- HOW IT WORKS ---------- */
+  .how{background:var(--paper-2); border-top:1px solid var(--layer); border-bottom:1px solid var(--layer);}
+  .section-head{margin-bottom:52px; max-width:560px;}
+  .section-head .eyebrow{padding-bottom:10px;}
+  .section-head h2{font-size:34px; letter-spacing:-0.02em;}
+
+  .steps{display:grid; grid-template-columns:repeat(4,1fr); gap:28px;}
+  .step .step-num{
+    font-size:12px; color:var(--signal); margin-bottom:14px; letter-spacing:0.04em;
+  }
+  .step h3{font-size:18px; margin-bottom:8px;}
+  .step p{font-size:14.5px; color:#4B4D46;}
+  .step{border-top:1px solid var(--ink); padding-top:18px;}
+
+  /* ---------- PRODUCTS ---------- */
+  .products-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:24px;}
+  .product-card{
+    background:#fff; border:1px solid var(--layer);
+    padding:28px; display:flex; flex-direction:column; gap:14px;
+    transition:transform .15s, box-shadow .15s;
+  }
+  .product-card:hover{transform:translateY(-3px); box-shadow:0 12px 28px rgba(20,22,26,0.08);}
+  .tag-label{
+    font-size:11px; color:var(--signal); letter-spacing:0.05em;
+    border:1px solid var(--signal); display:inline-block; padding:4px 8px; width:fit-content;
+  }
+  .product-card h3{font-size:20px;}
+  .product-card p{font-size:14.5px; color:#4B4D46; flex-grow:1;}
+  .price-tag{font-size:13px; color:var(--muted); padding-top:10px; border-top:1px solid var(--layer);}
+
+  /* ---------- WHY ---------- */
+  .why{background:var(--ink); color:var(--paper);}
+  .why .section-head h2{color:var(--paper);}
+  .why .eyebrow{color:#8C8E86;}
+  .why-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:32px;}
+  .why-item{border-top:1px solid #33352F; padding-top:20px;}
+  .why-item h3{font-size:19px; margin-bottom:10px; color:#fff;}
+  .why-item p{font-size:14.5px; color:#B7B9AE;}
+
+  /* ---------- PRICING ---------- */
+  .pricing-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:24px;}
+  .price-card{
+    border:1px solid var(--ink); padding:32px; display:flex; flex-direction:column; gap:10px;
+  }
+  .price-card.featured{background:var(--ink); color:var(--paper);}
+  .price-card.featured .price-amount{color:var(--signal-dark); background:var(--paper); display:inline-block; padding:2px 8px;}
+  .price-card.featured p{color:#C7C9BE;}
+  .price-name{font-size:14px; letter-spacing:0.03em; color:var(--muted);}
+  .price-card.featured .price-name{color:#9C9E93;}
+  .price-amount{font-size:30px; font-family:'Space Grotesk', sans-serif; font-weight:600;}
+  .price-card p{font-size:14px; color:#4B4D46; flex-grow:1;}
+
+  /* ---------- FOOTER ---------- */
+  footer{border-top:1px solid var(--layer); padding:56px 0 40px;}
+  .footer-grid{display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:24px;}
+  .footer-tag{font-size:14px; color:var(--muted); margin-top:6px;}
+  .footer-links{display:flex; gap:28px; font-size:13.5px;}
+  .footer-links a{opacity:0.7;}
+  .footer-links a:hover{opacity:1;}
+  .footer-bottom{
+    margin-top:36px; padding-top:20px; border-top:1px solid var(--layer);
+    font-size:12.5px; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;
+  }
+
+  /* ---------- CLICK TILE CONFIGURATOR ---------- */
+  .click-layout{
+    display:grid; grid-template-columns:0.85fr 1.15fr; gap:48px; align-items:start;
+  }
+  .click-preview-col{
+    display:flex; flex-direction:column; align-items:center; gap:14px;
+    position:sticky; top:100px;
+  }
+  .click-tile-outer{ display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .click-tile-preview{
+    width:180px; height:180px; border:none; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 10px 0 0 rgba(0,0,0,0.25), 0 14px 24px rgba(0,0,0,0.18);
+    transition:transform .06s ease, box-shadow .06s ease;
+    border-radius:14px;
+  }
+  .click-tile-preview svg{ width:76px; height:76px; }
+  .click-tile-preview img{ width:76px; height:76px; object-fit:contain; }
+  .click-tile-preview.pressed{
+    transform:translateY(8px);
+    box-shadow:0 2px 0 0 rgba(0,0,0,0.25), 0 4px 10px rgba(0,0,0,0.14);
+  }
+  .click-counter{ font-size:12px; color:var(--muted); }
+  .keychain-note{ font-size:11px; color:var(--signal); }
+
+  .control-block{ margin-bottom:26px; }
+  .control-label{ font-size:11px; letter-spacing:0.05em; color:var(--muted); margin-bottom:10px; }
+  .icon-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; max-width:280px; }
+  .icon-option{
+    width:56px; height:56px; border:1px solid var(--layer); background:#fff;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    transition:border-color .15s, background .15s;
+  }
+  .icon-option svg{ width:24px; height:24px; color:var(--ink); }
+  .icon-option:hover{ border-color:var(--ink); }
+  .icon-option.active{ border-color:var(--signal); background:#EDF0FF; }
+  .icon-option.custom-option{ font-size:10px; text-align:center; color:var(--muted); font-family:'IBM Plex Mono', monospace; line-height:1.2; }
+
+  .text-input{
+    width:100%; max-width:340px; padding:12px 14px; font-size:14px;
+    border:1px solid var(--layer); background:#fff; font-family:'Inter', sans-serif;
+  }
+  .text-input:focus{ outline:none; border-color:var(--signal); }
+
+  .toggle-block label.toggle-row{
+    display:flex; align-items:center; gap:10px; font-size:14.5px; cursor:pointer;
+  }
+  .toggle-row input[type="checkbox"]{ width:18px; height:18px; accent-color:var(--signal); cursor:pointer; }
+
+  .price-display{ font-size:20px; margin-bottom:16px; }
+
+  @media (max-width: 880px){
+    .click-layout{ grid-template-columns:1fr; }
+    .click-preview-col{ position:static; }
+  }
+
+  @media (max-width: 880px){
+    .hero{grid-template-columns:1fr; padding-top:32px;}
+    .hero h1{font-size:38px;}
+    .steps{grid-template-columns:1fr 1fr;}
+    .products-grid{grid-template-columns:1fr;}
+    .why-grid{grid-template-columns:1fr;}
+    .pricing-grid{grid-template-columns:1fr;}
+    .nav-links{display:none;}
+    section{padding:64px 0;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a href="index.html" class="logo">Tap<span>Form</span></a>
+    <div class="nav-links">
+      <div class="nav-dropdown">
+        <button class="nav-dropdown-toggle">Products ▾</button>
+        <div class="nav-dropdown-menu">
+          <a href="index.html#products">All products</a>
+          <a href="stand-order.html">Logo Stand</a>
+          <a href="click-tile-order.html">Click Tile</a>
+        </div>
+      </div>
+      <a href="#how">How it works</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#contact">Contact</a>
+    </div>
+    <div style="display:flex; align-items:center; gap:20px;">
+      <a href="cart.html" class="cart-link"><span>Cart</span><span id="cart-count" class="cart-count">0</span></a>
+      <a href="#configurator" class="nav-cta">Start designing</a>
+    </div>
+  </div>
+</nav>
+
+<section class="hero wrap" id="configurator">
+  <div>
+    <div class="eyebrow mono">3D-PRINTED <span class="dot">·</span> NFC-EMBEDDED <span class="dot">·</span> MADE TO ORDER</div>
+    <h1>Print it.<br>Chip it.<br><em>Tap it.</em></h1>
+    <p class="lede">Custom 3D-printed NFC stands for your reviews, socials, or contact card — with your logo built into the print itself. Upload your artwork and watch it appear on the model, live.</p>
+    <div class="hero-ctas">
+      <button class="btn-primary" onclick="document.getElementById('logo-upload-input').click()">Upload your logo</button>
+      <a href="#how" class="btn-secondary">See how it works</a>
+    </div>
+    <div style="margin-top:16px;">
+      <a href="stand-order.html" style="font-size:14px; font-weight:600; color:var(--signal); text-decoration:underline;">Full customize & order this stand →</a>
+    </div>
+  </div>
+
+  <div class="configurator">
+    <div id="stand-canvas"></div>
+    <div class="config-spec mono">
+      <span>DRAG TO SPIN</span>
+      <span>MATERIAL: PLA+ · FINISH: MATTE</span>
+    </div>
+    <div class="config-controls">
+      <div class="swatches">
+        <div class="swatch active" data-color="#2B2E2C" style="background:#2B2E2C" title="Graphite"></div>
+        <div class="swatch" data-color="#F1EFE7" style="background:#F1EFE7; border:1px solid #ccc;" title="Paper"></div>
+        <div class="swatch" data-color="#3554FF" style="background:#3554FF" title="Signal Blue"></div>
+      </div>
+      <button class="upload-btn" onclick="document.getElementById('logo-upload-input').click()">Upload logo to preview</button>
+      <input type="file" id="logo-upload-input" accept="image/*">
+    </div>
+  </div>
+</section>
+
+<section class="how" id="how">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow mono">THE PROCESS</div>
+      <h2>From upload to tap, in four steps.</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num mono">STEP 01</div>
+        <h3>Choose a shape</h3>
+        <p>Pick a stand style — review tile, social tab, or contact plaque.</p>
+      </div>
+      <div class="step">
+        <div class="step-num mono">STEP 02</div>
+        <h3>Upload your artwork</h3>
+        <p>Logo, wordmark, or icon. We fit it to the print bed for you.</p>
+      </div>
+      <div class="step">
+        <div class="step-num mono">STEP 03</div>
+        <h3>We print & tap-test</h3>
+        <p>Every unit is printed and its NFC chip verified before it ships.</p>
+      </div>
+      <div class="step">
+        <div class="step-num mono">STEP 04</div>
+        <h3>Ships in 2–3 days</h3>
+        <p>Arrives programmed and ready to tap, straight out of the box.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="products">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow mono">PRODUCT LINE</div>
+      <h2>One tap does the talking.</h2>
+    </div>
+    <div class="products-grid">
+      <div class="product-card">
+        <span class="tag-label mono">TAG: REVIEWS</span>
+        <h3>Review Stand</h3>
+        <p>A tap-to-Google-review tile for your counter or till. Our most compact base, built for daily handling.</p>
+        <div class="price-tag mono">FROM SGD 32</div>
+        <a href="stand-order.html?shape=review" class="btn-secondary" style="text-align:center; margin-top:4px;">Configure yours →</a>
+      </div>
+      <div class="product-card">
+        <span class="tag-label mono">TAG: SOCIAL</span>
+        <h3>Social Tap Tile</h3>
+        <p>One tap opens your Instagram, TikTok, or link-in-bio. Built for studios, pop-ups, and event booths.</p>
+        <div class="price-tag mono">FROM SGD 32</div>
+        <a href="stand-order.html?shape=social" class="btn-secondary" style="text-align:center; margin-top:4px;">Configure yours →</a>
+      </div>
+      <div class="product-card">
+        <span class="tag-label mono">TAG: CONTACT</span>
+        <h3>Contact Card Stand</h3>
+        <p>Hands over a full vCard to anyone who taps — name, number, socials, saved instantly to their phone.</p>
+        <div class="price-tag mono">FROM SGD 36</div>
+        <a href="stand-order.html?shape=contact" class="btn-secondary" style="text-align:center; margin-top:4px;">Configure yours →</a>
+      </div>
+      <div class="product-card">
+        <img src="assets/click-tile-01.png" alt="TapForm Click Tile keychain, olive green with white globe icon" style="width:100%; aspect-ratio:1/1; object-fit:cover; margin-bottom:4px; border:1px solid var(--layer);">
+        <span class="tag-label mono" style="color:var(--filament); border-color:var(--filament);">TAG: CLICKY</span>
+        <h3>Click Tile</h3>
+        <p>Our keychain tile with a real clicky switch built into the print — satisfying to press, and still taps to open your link.</p>
+        <div class="price-tag mono">FROM SGD 18</div>
+        <a href="click-tile-order.html" class="btn-secondary" style="text-align:center; margin-top:4px;">Configure yours →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="click-tile" style="background:var(--panel-dark); color:var(--paper);">
+  <div class="wrap" style="display:flex; align-items:center; justify-content:space-between; gap:32px; flex-wrap:wrap;">
+    <div>
+      <div class="eyebrow mono" style="color:#8C8E86;">NEW · THE CLICKY ONE</div>
+      <h2 style="color:#fff; font-size:30px;">The tile you can't stop pressing.</h2>
+      <p style="font-size:15px; color:#B7B9AE; max-width:480px; margin-top:8px;">Same tap-to-link NFC tile, plus a real clicky switch printed into the body. Build yours on its own configurator page.</p>
+    </div>
+    <a href="click-tile-order.html" class="btn-primary">Open the Click Tile configurator →</a>
+  </div>
+</section>
+
+<section class="why">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow mono">WHY TAPFORM</div>
+      <h2>Not a sticker. Not a template.</h2>
+    </div>
+    <div class="why-grid">
+      <div class="why-item">
+        <h3>See it before you buy it</h3>
+        <p>Upload your logo and preview it on the actual stand shape — not a flat mockup pasted over a stock photo.</p>
+      </div>
+      <div class="why-item">
+        <h3>Printed, not stickered</h3>
+        <p>Your design is part of the print itself, laid down layer by layer — not a decal that peels after a few months.</p>
+      </div>
+      <div class="why-item">
+        <h3>Every chip tap-tested</h3>
+        <p>Each NFC tag is programmed and verified on our end before it ever leaves the print bed.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow mono">PRICING</div>
+      <h2>Priced for one counter, or every branch.</h2>
+    </div>
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div class="price-name mono">SINGLE</div>
+        <div class="price-amount">SGD 32–38</div>
+        <p>One stand, your design, ready to tap. Good for testing the format at one location.</p>
+      </div>
+      <div class="price-card featured">
+        <div class="price-name mono">STUDIO PACK</div>
+        <div class="price-amount">SGD 150 / 5</div>
+        <p>For multi-counter businesses, gifting, or trying a few designs side by side.</p>
+      </div>
+      <div class="price-card">
+        <div class="price-name mono">BULK</div>
+        <div class="price-amount">Custom quote</div>
+        <p>20+ units, for franchises, agencies, and events. Ask us for a rate.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer id="contact">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="logo">Tap<span>Form</span></div>
+        <div class="footer-tag">Designed to be touched. Based in Singapore.</div>
+      </div>
+      <div class="footer-links">
+        <a href="#">hello@tapform.sg</a>
+        <a href="#">Instagram</a>
+        <a href="#">WhatsApp</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 TapForm. All prints made to order.</span>
+      <span class="mono">MATERIAL: PLA+ · CHIP: NTAG213</span>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  const container = document.getElementById('stand-canvas');
+  let width = container.clientWidth;
+  let height = container.clientHeight;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, width/height, 0.1, 100);
+  camera.position.set(0, 2.6, 7.2);
+  camera.lookAt(0, 0.4, 0);
+
+  const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(width, height);
+  container.appendChild(renderer.domElement);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  const keyLight = new THREE.DirectionalLight(0xffffff, 0.9);
+  keyLight.position.set(3, 5, 4);
+  scene.add(keyLight);
+  const rimLight = new THREE.DirectionalLight(0x3554FF, 0.35);
+  rimLight.position.set(-4, 2, -3);
+  scene.add(rimLight);
+
+  const standGroup = new THREE.Group();
+  scene.add(standGroup);
+
+  let baseColorHex = 0x2B2E2C;
+
+  function makeLogoTexture(img){
+    const canvas = document.createElement('canvas');
+    canvas.width = 512; canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#F1EFE7';
+    ctx.fillRect(0,0,512,512);
+    if (img){
+      const scale = Math.min((512*0.72)/img.width, (512*0.72)/img.height);
+      const w = img.width*scale, h = img.height*scale;
+      ctx.drawImage(img, (512-w)/2, (512-h)/2, w, h);
+    } else {
+      ctx.strokeStyle = '#C9C8BE';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(24,24,464,464);
+      ctx.fillStyle = '#9A9A90';
+      ctx.textAlign = 'center';
+      ctx.font = '22px monospace';
+      ctx.fillText('UPLOAD YOUR LOGO', 256, 246);
+      ctx.fillText('TO PREVIEW HERE', 256, 276);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function plainMat(color){ return new THREE.MeshStandardMaterial({ color: color, roughness:0.85, metalness:0.05 }); }
+
+  let logoTexture = makeLogoTexture(null);
+
+  // base plaque (the flat tile that sits on a counter)
+  const baseGeo = new THREE.BoxGeometry(3, 0.3, 3);
+  const baseMaterials = [
+    plainMat(baseColorHex), plainMat(baseColorHex),
+    new THREE.MeshStandardMaterial({ map: logoTexture, roughness:0.5, metalness:0.05 }),
+    plainMat(baseColorHex), plainMat(baseColorHex), plainMat(baseColorHex)
+  ];
+  const baseMesh = new THREE.Mesh(baseGeo, baseMaterials);
+  standGroup.add(baseMesh);
+
+  // upright card behind it (the "tap here" face)
+  const cardGeo = new THREE.BoxGeometry(2.1, 2.7, 0.16);
+  const cardMaterials = [
+    plainMat(baseColorHex), plainMat(baseColorHex), plainMat(baseColorHex), plainMat(baseColorHex),
+    new THREE.MeshStandardMaterial({ map: logoTexture, roughness:0.5, metalness:0.05 }),
+    plainMat(baseColorHex)
+  ];
+  const cardMesh = new THREE.Mesh(cardGeo, cardMaterials);
+  cardMesh.position.set(0, 1.5, -1.3);
+  cardMesh.rotation.x = -0.12;
+  standGroup.add(cardMesh);
+
+  function updateLogo(img){
+    logoTexture.dispose();
+    logoTexture = makeLogoTexture(img);
+    baseMesh.material[2].map = logoTexture;
+    baseMesh.material[2].needsUpdate = true;
+    cardMesh.material[4].map = logoTexture;
+    cardMesh.material[4].needsUpdate = true;
+  }
+
+  function updateBaseColor(hex){
+    baseColorHex = hex;
+    [0,1,3,4,5].forEach(i => baseMesh.material[i].color.set(hex));
+    [0,1,2,3,5].forEach(i => cardMesh.material[i].color.set(hex));
+  }
+
+  // interaction: drag to rotate, auto-spin when idle
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+  let autoSpin = true;
+  let targetRotY = 0.5, targetRotX = 0;
+  standGroup.rotation.y = 0.5;
+
+  container.addEventListener('pointerdown', (e) => {
+    dragging = true; autoSpin = false;
+    lastX = e.clientX; lastY = e.clientY;
+    container.classList.add('dragging');
+  });
+  window.addEventListener('pointerup', () => { dragging = false; container.classList.remove('dragging'); });
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    targetRotY += dx * 0.008;
+    targetRotX = Math.max(-0.4, Math.min(0.4, targetRotX + dy * 0.005));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+
+  function animate(){
+    requestAnimationFrame(animate);
+    if (autoSpin) targetRotY += 0.0025;
+    standGroup.rotation.y += (targetRotY - standGroup.rotation.y) * 0.15;
+    standGroup.rotation.x += (targetRotX - standGroup.rotation.x) * 0.15;
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  function onResize(){
+    width = container.clientWidth;
+    height = container.clientHeight;
+    camera.aspect = width/height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height);
+  }
+  window.addEventListener('resize', onResize);
+
+  // file upload
+  const fileInput = document.getElementById('logo-upload-input');
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => updateLogo(img);
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // color swatches
+  document.querySelectorAll('.swatch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      sw.classList.add('active');
+      updateBaseColor(sw.dataset.color);
+    });
+  });
+})();
+</script>
+
+<script src="cart.js"></script>
+
+</body>
+</html>
